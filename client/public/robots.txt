@@ -1,0 +1,3 @@
+# BarakahPOS Private Application
+User-agent: *
+Disallow: /

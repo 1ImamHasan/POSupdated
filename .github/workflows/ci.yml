@@ -1,0 +1,104 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server CI (Node 24 & MongoDB)
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    defaults:
+      run:
+        working-directory: server
+
+    env:
+      NODE_ENV: test
+      PORT: 5001
+      MONGODB_URI: mongodb://localhost:27017/barakah_test
+      JWT_SECRET: super_secret_test_jwt_key_32_characters_minimum!
+      JWT_REFRESH_SECRET: super_secret_test_jwt_refresh_key_32_chars!
+      CORS_ORIGIN: http://localhost:5173
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install Server Dependencies
+        run: npm ci
+
+      - name: Syntax Check Server Code
+        run: |
+          node -e "
+            const fs = require('fs');
+            const path = require('path');
+            function checkDir(dir) {
+              const entries = fs.readdirSync(dir, { withFileTypes: true });
+              for (const e of entries) {
+                if (e.name === 'node_modules' || e.name === 'logs' || e.name === 'coverage') continue;
+                const full = path.join(dir, e.name);
+                if (e.isDirectory()) checkDir(full);
+                else if (e.name.endsWith('.js')) {
+                  require('child_process').execSync('node --check ' + full);
+                }
+              }
+            }
+            checkDir('.');
+            console.log('All server JavaScript files passed syntax verification.');
+          "
+
+      - name: Run Server Tests with Coverage
+        run: npm test -- --coverage
+
+  client:
+    name: Client CI (Node 24)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install Client Dependencies
+        run: npm ci
+
+      - name: Run Client Linter
+        run: npm run lint
+
+      - name: Build Client Production Bundle
+        run: npm run build

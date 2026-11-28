@@ -1,0 +1,38 @@
+/* ISS-088: Unified, centralized print stylesheet */
+
+@media print {
+  /* Hide non-printable navigation, buttons and headers */
+  .no-print,
+  .print-header {
+    display: none !important;
+  }
+
+  /* Base document print setup */
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Thermal invoice receipt default */
+  .invoice-receipt-print {
+    width: 80mm;
+    margin: 0 auto;
+    padding: 2mm;
+    background: #ffffff;
+    box-shadow: none;
+    border: none;
+  }
+
+  /* Barcode sticker grid layout */
+  .sticker-area {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 4px !important;
+    background: #ffffff !important;
+  }
+}
